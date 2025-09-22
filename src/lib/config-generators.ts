@@ -1,5 +1,5 @@
 import { RemoteMCPServerInput, MCPClientConfig } from '@/types';
-import { generateAllConfigurations } from '@/config/mcp-clients';
+import { generateAllConfigurations, MCP_CLIENTS } from '@/config/mcp-clients';
 
 export function generateMCPConfigurations(input: RemoteMCPServerInput): MCPClientConfig {
   const serverKey = input.serverName.toLowerCase().replace(/\s+/g, '-');
@@ -12,12 +12,9 @@ export function generateMCPConfigurations(input: RemoteMCPServerInput): MCPClien
 }
 
 export function generateMarkdownDocumentation(input: RemoteMCPServerInput): string {
-  const serverKey = input.serverName.toLowerCase().replace(/\s+/g, '-');
   const configs = generateMCPConfigurations(input);
   
-  const { MCP_CLIENTS } = require('@/config/mcp-clients');
-  
-  const sections = MCP_CLIENTS.map(client => {
+  const sections = MCP_CLIENTS.map((client) => {
     const config = JSON.stringify(configs[client.id], null, 2);
     return `<details>
 <summary><b>Install in ${client.name}</b></summary>

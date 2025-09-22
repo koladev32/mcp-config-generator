@@ -3,6 +3,11 @@
 import { useState } from 'react';
 import { RemoteMCPServerInput, EnvironmentVariable } from '@/types';
 import { RemoteMCPServerSchema } from '@/types';
+import { Input } from '@/components/ui/input';
+import { Textarea } from '@/components/ui/textarea';
+import { Button } from '@/components/ui/button';
+import { Checkbox } from '@/components/ui/checkbox';
+import { Label } from '@/components/ui/label';
 
 interface ConfigurationFormProps {
   onConfigChange: (config: RemoteMCPServerInput) => void;
@@ -59,10 +64,11 @@ export default function ConfigurationForm({ onConfigChange }: ConfigurationFormP
       const validatedData = RemoteMCPServerSchema.parse(data);
       setErrors({});
       onConfigChange(validatedData);
-    } catch (error: any) {
+    } catch (error: unknown) {
       const newErrors: Record<string, string> = {};
-      if (error.errors) {
-        error.errors.forEach((err: any) => {
+      if (error && typeof error === 'object' && 'errors' in error) {
+        const zodError = error as { errors: Array<{ path: string[]; message: string }> };
+        zodError.errors.forEach((err) => {
           newErrors[err.path[0]] = err.message;
         });
       }
@@ -74,55 +80,50 @@ export default function ConfigurationForm({ onConfigChange }: ConfigurationFormP
     <div className="space-y-6">
       {/* Server Name */}
       <div>
-        <label htmlFor="serverName" className="block text-sm font-medium text-blue-200 mb-2">
+        <Label htmlFor="serverName" className="text-sm font-medium mb-2">
           Server Name *
-        </label>
-        <input
+        </Label>
+        <Input
           type="text"
           id="serverName"
           value={formData.serverName}
           onChange={(e) => handleInputChange('serverName', e.target.value)}
-          className={`w-full px-4 py-3 border rounded-lg shadow-sm focus:outline-none focus:ring-2 focus:ring-teal-500 bg-navy-700 text-white placeholder-blue-300 ${
-            errors.serverName ? 'border-red-500' : 'border-navy-500'
-          }`}
+          className={errors.serverName ? 'border-destructive' : ''}
           placeholder="e.g., Context7, GitHub Copilot"
         />
         {errors.serverName && (
-          <p className="mt-1 text-sm text-red-400">{errors.serverName}</p>
+          <p className="mt-1 text-sm text-destructive">{errors.serverName}</p>
         )}
       </div>
 
       {/* Server URL */}
       <div>
-        <label htmlFor="serverUrl" className="block text-sm font-medium text-blue-200 mb-2">
+        <Label htmlFor="serverUrl" className="text-sm font-medium mb-2">
           Server URL *
-        </label>
-        <input
+        </Label>
+        <Input
           type="url"
           id="serverUrl"
           value={formData.serverUrl}
           onChange={(e) => handleInputChange('serverUrl', e.target.value)}
-          className={`w-full px-4 py-3 border rounded-lg shadow-sm focus:outline-none focus:ring-2 focus:ring-teal-500 bg-navy-700 text-white placeholder-blue-300 ${
-            errors.serverUrl ? 'border-red-500' : 'border-navy-500'
-          }`}
+          className={errors.serverUrl ? 'border-destructive' : ''}
           placeholder="https://mcp.example.com/mcp"
         />
         {errors.serverUrl && (
-          <p className="mt-1 text-sm text-red-400">{errors.serverUrl}</p>
+          <p className="mt-1 text-sm text-destructive">{errors.serverUrl}</p>
         )}
       </div>
 
       {/* Description */}
       <div>
-        <label htmlFor="description" className="block text-sm font-medium text-blue-200 mb-2">
+        <Label htmlFor="description" className="text-sm font-medium mb-2">
           Description (Optional)
-        </label>
-        <textarea
+        </Label>
+        <Textarea
           id="description"
           value={formData.description}
           onChange={(e) => handleInputChange('description', e.target.value)}
           rows={3}
-          className="w-full px-4 py-3 border border-navy-500 rounded-lg shadow-sm focus:outline-none focus:ring-2 focus:ring-teal-500 bg-navy-700 text-white placeholder-blue-300"
           placeholder="Brief description of what this MCP server does..."
         />
       </div>
@@ -130,55 +131,57 @@ export default function ConfigurationForm({ onConfigChange }: ConfigurationFormP
       {/* Environment Variables */}
       <div>
         <div className="flex items-center justify-between mb-3">
-          <label className="block text-sm font-medium text-blue-200">
+          <Label className="text-sm font-medium">
             Environment Variables
-          </label>
-          <button
+          </Label>
+          <Button
             type="button"
             onClick={addEnvironmentVariable}
-            className="text-sm bg-blue-600 hover:bg-blue-700 text-white px-4 py-2 rounded-full transition-all duration-200 font-medium hover:scale-105 shadow-md"
+            size="sm"
+            className="rounded-full"
           >
             + Add Variable
-          </button>
+          </Button>
         </div>
 
         {formData.environmentVariables.map((envVar, index) => (
           <div key={index} className="flex gap-3 mb-3 items-end">
             <div className="flex-1">
-              <input
+              <Input
                 type="text"
                 value={envVar.key}
                 onChange={(e) => handleEnvironmentVariableChange(index, 'key', e.target.value)}
-                className="w-full px-4 py-3 border border-navy-500 rounded-lg shadow-sm focus:outline-none focus:ring-2 focus:ring-teal-500 bg-navy-700 text-white placeholder-blue-300"
                 placeholder="Variable name (e.g., API_KEY)"
               />
             </div>
             <div className="flex-1">
-              <input
+              <Input
                 type={envVar.isSecret ? 'password' : 'text'}
                 value={envVar.value}
                 onChange={(e) => handleEnvironmentVariableChange(index, 'value', e.target.value)}
-                className="w-full px-4 py-3 border border-navy-500 rounded-lg shadow-sm focus:outline-none focus:ring-2 focus:ring-teal-500 bg-navy-700 text-white placeholder-blue-300"
                 placeholder={envVar.isSecret ? 'Secret value' : 'Variable value'}
               />
             </div>
             <div className="flex items-center gap-3">
-              <label className="flex items-center text-sm text-blue-200">
-                <input
-                  type="checkbox"
+              <div className="flex items-center space-x-2">
+                <Checkbox
+                  id={`secret-${index}`}
                   checked={envVar.isSecret}
-                  onChange={(e) => handleEnvironmentVariableChange(index, 'isSecret', e.target.checked)}
-                  className="mr-2 w-4 h-4 text-teal-600 bg-navy-700 border-navy-500 rounded focus:ring-teal-500"
+                  onCheckedChange={(checked) => handleEnvironmentVariableChange(index, 'isSecret', checked)}
                 />
-                Secret
-              </label>
-              <button
+                <Label htmlFor={`secret-${index}`} className="text-sm">
+                  Secret
+                </Label>
+              </div>
+              <Button
                 type="button"
+                variant="ghost"
+                size="sm"
                 onClick={() => removeEnvironmentVariable(index)}
-                className="text-red-400 hover:text-red-300 text-xl font-bold transition-colors duration-200"
+                className="text-destructive hover:text-destructive/80 text-xl font-bold p-1 h-auto"
               >
                 ×
-              </button>
+              </Button>
             </div>
           </div>
         ))}
