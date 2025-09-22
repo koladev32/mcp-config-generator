@@ -105,9 +105,8 @@ export default function ConfigurationForm({ onConfigChange }: ConfigurationFormP
       }
       setErrors(newErrors);
       
-      // Still call onConfigChange even if validation fails, so the UI can update
-      // This allows the form to show the current state even with validation errors
-      onConfigChange(data);
+      // Don't call onConfigChange if validation fails - this prevents empty configs
+      // Only generate configs when all required fields are valid
     }
   };
 
