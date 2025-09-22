@@ -1,0 +1,254 @@
+import { generateMCPConfigurations, generateMarkdownDocumentation } from '../config-generators'
+import { MCPServerInput } from '@/types'
+
+describe('generateMCPConfigurations', () => {
+  describe('Remote Server Configurations', () => {
+    it('should generate configurations for remote server', () => {
+      const remoteServer: MCPServerInput = {
+        serverType: 'remote',
+        serverName: 'Test Server',
+        serverUrl: 'https://example.com/mcp',
+        description: 'A test server',
+        environmentVariables: [
+          {
+            key: 'API_KEY',
+            value: 'test-key',
+            isSecret: true,
+          },
+        ],
+      }
+
+      const configs = generateMCPConfigurations(remoteServer)
+
+      // Check that all clients have configurations
+      expect(Object.keys(configs)).toHaveLength(7) // We have 7 MCP clients
+
+      // Check Cursor configuration
+      expect(configs.cursor).toEqual({
+        mcpServers: {
+          'test-server': {
+            url: 'https://example.com/mcp',
+            headers: {
+              API_KEY: 'YOUR_API_KEY',
+            },
+          },
+        },
+      })
+
+      // Check VS Code configuration
+      expect(configs.vscode).toEqual({
+        mcp: {
+          servers: {
+            'test-server': {
+              type: 'http',
+              url: 'https://example.com/mcp',
+              headers: {
+                API_KEY: 'YOUR_API_KEY',
+              },
+            },
+          },
+        },
+      })
+    })
+
+    it('should handle remote server without environment variables', () => {
+      const remoteServer: MCPServerInput = {
+        serverType: 'remote',
+        serverName: 'Simple Server',
+        serverUrl: 'https://simple.com/mcp',
+        environmentVariables: [],
+      }
+
+      const configs = generateMCPConfigurations(remoteServer)
+
+      expect(configs.cursor).toEqual({
+        mcpServers: {
+          'simple-server': {
+            url: 'https://simple.com/mcp',
+          },
+        },
+      })
+    })
+  })
+
+  describe('Package Server Configurations', () => {
+    it('should generate configurations for package server', () => {
+      const packageServer: MCPServerInput = {
+        serverType: 'package',
+        serverName: 'Slack Server',
+        packageName: 'slack-mcp-server@latest',
+        packageArgs: '--transport stdio',
+        description: 'A Slack MCP server',
+        environmentVariables: [
+          {
+            key: 'SLACK_TOKEN',
+            value: 'xoxp-...',
+            isSecret: true,
+          },
+        ],
+      }
+
+      const configs = generateMCPConfigurations(packageServer)
+
+      // Check Cursor configuration
+      expect(configs.cursor).toEqual({
+        mcpServers: {
+          'slack-server': {
+            command: 'npx',
+            args: ['-y', 'slack-mcp-server@latest', '--transport', 'stdio'],
+            env: {
+              SLACK_TOKEN: 'YOUR_SLACK_TOKEN',
+            },
+          },
+        },
+      })
+
+      // Check VS Code configuration
+      expect(configs.vscode).toEqual({
+        mcp: {
+          servers: {
+            'slack-server': {
+              command: 'npx',
+              args: ['-y', 'slack-mcp-server@latest', '--transport', 'stdio'],
+              env: {
+                SLACK_TOKEN: 'YOUR_SLACK_TOKEN',
+              },
+            },
+          },
+        },
+      })
+    })
+
+    it('should handle package server without arguments', () => {
+      const packageServer: MCPServerInput = {
+        serverType: 'package',
+        serverName: 'Simple Package',
+        packageName: 'simple-mcp-server',
+        environmentVariables: [],
+      }
+
+      const configs = generateMCPConfigurations(packageServer)
+
+      expect(configs.cursor).toEqual({
+        mcpServers: {
+          'simple-package': {
+            command: 'npx',
+            args: ['-y', 'simple-mcp-server'],
+          },
+        },
+      })
+    })
+
+    it('should handle package server with multiple arguments', () => {
+      const packageServer: MCPServerInput = {
+        serverType: 'package',
+        serverName: 'Complex Package',
+        packageName: 'complex-mcp-server@latest',
+        packageArgs: '--transport stdio --verbose --port 3000',
+        environmentVariables: [],
+      }
+
+      const configs = generateMCPConfigurations(packageServer)
+
+      expect(configs.cursor).toEqual({
+        mcpServers: {
+          'complex-package': {
+            command: 'npx',
+            args: ['-y', 'complex-mcp-server@latest', '--transport', 'stdio', '--verbose', '--port', '3000'],
+          },
+        },
+      })
+    })
+  })
+
+  describe('Server Key Generation', () => {
+    it('should generate correct server keys', () => {
+      const server: MCPServerInput = {
+        serverType: 'remote',
+        serverName: 'My Awesome Server',
+        serverUrl: 'https://example.com/mcp',
+        environmentVariables: [],
+      }
+
+      const configs = generateMCPConfigurations(server)
+
+      // Server name should be converted to kebab-case
+      expect(configs.cursor.mcpServers).toHaveProperty('my-awesome-server')
+    })
+
+    it('should handle special characters in server name', () => {
+      const server: MCPServerInput = {
+        serverType: 'remote',
+        serverName: 'Server with Spaces & Special!',
+        serverUrl: 'https://example.com/mcp',
+        environmentVariables: [],
+      }
+
+      const configs = generateMCPConfigurations(server)
+
+      expect(configs.cursor.mcpServers).toHaveProperty('server-with-spaces-&-special!')
+    })
+  })
+})
+
+describe('generateMarkdownDocumentation', () => {
+  it('should generate markdown for remote server', () => {
+    const remoteServer: MCPServerInput = {
+      serverType: 'remote',
+      serverName: 'Test Server',
+      serverUrl: 'https://example.com/mcp',
+      description: 'A test server',
+      environmentVariables: [
+        {
+          key: 'API_KEY',
+          value: 'test-key',
+          isSecret: true,
+        },
+      ],
+    }
+
+    const markdown = generateMarkdownDocumentation(remoteServer)
+
+    expect(markdown).toContain('# Installation Instructions for Test Server')
+    expect(markdown).toContain('**A test server**')
+    expect(markdown).toContain('Install in Cursor')
+    expect(markdown).toContain('Install in Claude Desktop')
+    expect(markdown).toContain('Install in VS Code')
+    expect(markdown).toContain('```json')
+    expect(markdown).toContain('https://example.com/mcp')
+  })
+
+  it('should generate markdown for package server', () => {
+    const packageServer: MCPServerInput = {
+      serverType: 'package',
+      serverName: 'Slack Server',
+      packageName: 'slack-mcp-server@latest',
+      packageArgs: '--transport stdio',
+      environmentVariables: [],
+    }
+
+    const markdown = generateMarkdownDocumentation(packageServer)
+
+    expect(markdown).toContain('# Installation Instructions for Slack Server')
+    expect(markdown).toContain('"command": "npx"')
+    expect(markdown).toContain('"args": [')
+    expect(markdown).toContain('"-y"')
+    expect(markdown).toContain('"slack-mcp-server@latest"')
+    expect(markdown).toContain('"--transport"')
+    expect(markdown).toContain('"stdio"')
+  })
+
+  it('should generate markdown without description', () => {
+    const server: MCPServerInput = {
+      serverType: 'remote',
+      serverName: 'Simple Server',
+      serverUrl: 'https://example.com/mcp',
+      environmentVariables: [],
+    }
+
+    const markdown = generateMarkdownDocumentation(server)
+
+    expect(markdown).toContain('# Installation Instructions for Simple Server')
+    expect(markdown).not.toContain('**')
+  })
+})

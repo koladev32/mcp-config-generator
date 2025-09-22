@@ -1,0 +1,154 @@
+import { render, screen, fireEvent, waitFor } from '@testing-library/react'
+import userEvent from '@testing-library/user-event'
+import ConfigurationForm from '../ConfigurationForm'
+
+// Mock the toast
+jest.mock('sonner', () => ({
+  toast: {
+    success: jest.fn(),
+    error: jest.fn(),
+  },
+}))
+
+describe('ConfigurationForm', () => {
+  const mockOnConfigChange = jest.fn()
+
+  beforeEach(() => {
+    mockOnConfigChange.mockClear()
+  })
+
+  it('should render all form fields', () => {
+    render(<ConfigurationForm onConfigChange={mockOnConfigChange} />)
+
+    expect(screen.getByText(/server type/i)).toBeInTheDocument()
+    expect(screen.getByLabelText(/server name/i)).toBeInTheDocument()
+    expect(screen.getByLabelText(/server url/i)).toBeInTheDocument()
+    expect(screen.getByLabelText(/description/i)).toBeInTheDocument()
+    expect(screen.getByText(/environment variables/i)).toBeInTheDocument()
+  })
+
+  it('should show remote server fields by default', () => {
+    render(<ConfigurationForm onConfigChange={mockOnConfigChange} />)
+
+    expect(screen.getByLabelText(/server url/i)).toBeInTheDocument()
+    expect(screen.queryByLabelText(/package name/i)).not.toBeInTheDocument()
+  })
+
+  it('should switch to package server fields when package is selected', async () => {
+    const user = userEvent.setup()
+    render(<ConfigurationForm onConfigChange={mockOnConfigChange} />)
+
+    const packageRadio = screen.getByLabelText(/package server/i)
+    await user.click(packageRadio)
+
+    await waitFor(() => {
+      expect(screen.getByLabelText(/package name/i)).toBeInTheDocument()
+      expect(screen.getByLabelText(/package arguments/i)).toBeInTheDocument()
+      expect(screen.queryByLabelText(/server url/i)).not.toBeInTheDocument()
+    })
+  })
+
+  it('should handle form input changes', async () => {
+    const user = userEvent.setup()
+    render(<ConfigurationForm onConfigChange={mockOnConfigChange} />)
+
+    const serverNameInput = screen.getByLabelText(/server name/i)
+    const serverUrlInput = screen.getByLabelText(/server url/i)
+
+    await user.type(serverNameInput, 'Test Server')
+    await user.type(serverUrlInput, 'https://example.com/mcp')
+
+    // The form should call onConfigChange with the input data
+    expect(mockOnConfigChange).toHaveBeenCalled()
+  })
+
+  it('should add and remove environment variables', async () => {
+    const user = userEvent.setup()
+    render(<ConfigurationForm onConfigChange={mockOnConfigChange} />)
+
+    // Add environment variable
+    const addButton = screen.getByText(/add variable/i)
+    await user.click(addButton)
+
+    expect(screen.getByPlaceholderText(/variable name/i)).toBeInTheDocument()
+    expect(screen.getByPlaceholderText(/variable value/i)).toBeInTheDocument()
+
+    // Remove environment variable
+    const removeButton = screen.getByText('×')
+    await user.click(removeButton)
+
+    expect(screen.queryByPlaceholderText(/variable name/i)).not.toBeInTheDocument()
+  })
+
+  it('should toggle secret checkbox for environment variables', async () => {
+    const user = userEvent.setup()
+    render(<ConfigurationForm onConfigChange={mockOnConfigChange} />)
+
+    // Add environment variable
+    const addButton = screen.getByText(/add variable/i)
+    await user.click(addButton)
+
+    const secretCheckbox = screen.getByLabelText(/secret/i)
+    const valueInput = screen.getByPlaceholderText(/variable value/i)
+
+    // Initially should be text input
+    expect(valueInput).toHaveAttribute('type', 'text')
+
+    // Check secret checkbox
+    await user.click(secretCheckbox)
+
+    // Should change to password input
+    expect(valueInput).toHaveAttribute('type', 'password')
+  })
+
+  it('should call onConfigChange with valid data', async () => {
+    const user = userEvent.setup()
+    render(<ConfigurationForm onConfigChange={mockOnConfigChange} />)
+
+    const serverNameInput = screen.getByLabelText(/server name/i)
+    const serverUrlInput = screen.getByLabelText(/server url/i)
+    const descriptionInput = screen.getByLabelText(/description/i)
+
+    await user.type(serverNameInput, 'Test Server')
+    await user.type(serverUrlInput, 'https://example.com/mcp')
+    await user.type(descriptionInput, 'A test server')
+
+    await waitFor(() => {
+      expect(mockOnConfigChange).toHaveBeenCalledWith({
+        serverType: 'remote',
+        serverName: 'Test Server',
+        serverUrl: 'https://example.com/mcp',
+        description: 'A test server',
+        environmentVariables: [],
+      })
+    })
+  })
+
+  it('should handle package server configuration', async () => {
+    const user = userEvent.setup()
+    render(<ConfigurationForm onConfigChange={mockOnConfigChange} />)
+
+    // Switch to package type
+    const packageRadio = screen.getByLabelText(/package server/i)
+    await user.click(packageRadio)
+
+    const serverNameInput = screen.getByLabelText(/server name/i)
+    const packageNameInput = screen.getByLabelText(/package name/i)
+    const packageArgsInput = screen.getByLabelText(/package arguments/i)
+
+    await user.type(serverNameInput, 'Slack Server')
+    await user.type(packageNameInput, 'slack-mcp-server@latest')
+    await user.type(packageArgsInput, '--transport stdio')
+
+    // Check that the final call contains the expected data
+    const finalCall = mockOnConfigChange.mock.calls[mockOnConfigChange.mock.calls.length - 1][0]
+    expect(finalCall).toEqual({
+      serverType: 'package',
+      serverName: 'Slack Server',
+      packageName: 'slack-mcp-server@latest',
+      packageArgs: '--transport stdio',
+      description: '',
+      environmentVariables: [],
+    })
+  })
+})
