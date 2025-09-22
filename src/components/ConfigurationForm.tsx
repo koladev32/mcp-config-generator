@@ -24,7 +24,7 @@ export default function ConfigurationForm({ onConfigChange }: ConfigurationFormP
 
   const [errors, setErrors] = useState<Record<string, string>>({});
 
-  const handleInputChange = (field: string, value: string | 'remote' | 'package') => {
+  const handleInputChange = (field: string, value: string | 'remote' | 'package' | 'local') => {
     const newData = { ...formData, [field]: value } as MCPServerInput;
     setFormData(newData);
     
@@ -86,7 +86,7 @@ export default function ConfigurationForm({ onConfigChange }: ConfigurationFormP
         </Label>
         <RadioGroup
           value={formData.serverType}
-          onValueChange={(value: 'remote' | 'package') => handleInputChange('serverType', value)}
+          onValueChange={(value: 'remote' | 'package' | 'local') => handleInputChange('serverType', value)}
           className="flex gap-6"
         >
           <div className="flex items-center space-x-2">
@@ -96,6 +96,10 @@ export default function ConfigurationForm({ onConfigChange }: ConfigurationFormP
           <div className="flex items-center space-x-2">
             <RadioGroupItem value="package" id="package" />
             <Label htmlFor="package">Package Server (npx)</Label>
+          </div>
+          <div className="flex items-center space-x-2">
+            <RadioGroupItem value="local" id="local" />
+            <Label htmlFor="local">Local Command (node)</Label>
           </div>
         </RadioGroup>
       </div>
@@ -136,7 +140,7 @@ export default function ConfigurationForm({ onConfigChange }: ConfigurationFormP
             <p className="mt-1 text-sm text-destructive">{errors.serverUrl}</p>
           )}
         </div>
-      ) : (
+      ) : formData.serverType === 'package' ? (
         <>
           <div>
             <Label htmlFor="packageName" className="text-sm font-medium mb-2">
@@ -167,6 +171,43 @@ export default function ConfigurationForm({ onConfigChange }: ConfigurationFormP
             />
             <p className="mt-1 text-xs text-muted-foreground">
               Space-separated arguments to pass to the package
+            </p>
+          </div>
+        </>
+      ) : (
+        <>
+          <div>
+            <Label htmlFor="scriptPath" className="text-sm font-medium mb-2">
+              Script Path *
+            </Label>
+            <Input
+              type="text"
+              id="scriptPath"
+              value={formData.scriptPath || ''}
+              onChange={(e) => handleInputChange('scriptPath', e.target.value)}
+              className={errors.scriptPath ? 'border-destructive' : ''}
+              placeholder="/absolute/path/to/your/script.js"
+            />
+            {errors.scriptPath && (
+              <p className="mt-1 text-sm text-destructive">{errors.scriptPath}</p>
+            )}
+            <p className="mt-1 text-xs text-muted-foreground">
+              Absolute path to your Node.js script file
+            </p>
+          </div>
+          <div>
+            <Label htmlFor="commandArgs" className="text-sm font-medium mb-2">
+              Command Arguments (Optional)
+            </Label>
+            <Input
+              type="text"
+              id="commandArgs"
+              value={formData.commandArgs || ''}
+              onChange={(e) => handleInputChange('commandArgs', e.target.value)}
+              placeholder="e.g., --key=YOUR_API_KEY --sender=email@domain.com"
+            />
+            <p className="mt-1 text-xs text-muted-foreground">
+              Space-separated arguments to pass to your script
             </p>
           </div>
         </>

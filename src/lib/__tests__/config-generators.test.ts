@@ -161,6 +161,115 @@ describe('generateMCPConfigurations', () => {
     })
   })
 
+  describe('Local Command Server Configurations', () => {
+    it('should generate configurations for local command server', () => {
+      const localServer: MCPServerInput = {
+        serverType: 'local',
+        serverName: 'Resend Server',
+        scriptPath: '/absolute/path/to/script.js',
+        commandArgs: '--key=YOUR_API_KEY --sender=email@domain.com',
+        description: 'A local Resend email server',
+        environmentVariables: [
+          {
+            key: 'RESEND_API_KEY',
+            value: 'test-key',
+            isSecret: true,
+          },
+        ],
+      }
+
+      const configs = generateMCPConfigurations(localServer)
+
+      // Check Cursor configuration
+      expect(configs.cursor).toEqual({
+        mcpServers: {
+          'resend-server': {
+            type: 'command',
+            command: 'node /absolute/path/to/script.js --key=YOUR_API_KEY --sender=email@domain.com',
+          },
+        },
+      })
+
+      // Check Claude Desktop configuration
+      expect(configs['claude-desktop']).toEqual({
+        mcpServers: {
+          'resend-server': {
+            command: 'node',
+            args: ['/absolute/path/to/script.js', '--key=YOUR_API_KEY', '--sender=email@domain.com'],
+            env: {
+              RESEND_API_KEY: 'YOUR_RESEND_API_KEY',
+            },
+          },
+        },
+      })
+    })
+
+    it('should handle local server without arguments', () => {
+      const localServer: MCPServerInput = {
+        serverType: 'local',
+        serverName: 'Simple Server',
+        scriptPath: '/path/to/simple.js',
+        environmentVariables: [],
+      }
+
+      const configs = generateMCPConfigurations(localServer)
+
+      expect(configs.cursor).toEqual({
+        mcpServers: {
+          'simple-server': {
+            type: 'command',
+            command: 'node /path/to/simple.js',
+          },
+        },
+      })
+
+      expect(configs['claude-desktop']).toEqual({
+        mcpServers: {
+          'simple-server': {
+            command: 'node',
+            args: ['/path/to/simple.js'],
+          },
+        },
+      })
+    })
+
+    it('should handle local server with environment variables', () => {
+      const localServer: MCPServerInput = {
+        serverType: 'local',
+        serverName: 'Env Server',
+        scriptPath: '/path/to/env-server.js',
+        commandArgs: '--verbose',
+        environmentVariables: [
+          {
+            key: 'API_KEY',
+            value: 'secret-key',
+            isSecret: true,
+          },
+          {
+            key: 'DEBUG',
+            value: 'true',
+            isSecret: false,
+          },
+        ],
+      }
+
+      const configs = generateMCPConfigurations(localServer)
+
+      expect(configs['claude-desktop']).toEqual({
+        mcpServers: {
+          'env-server': {
+            command: 'node',
+            args: ['/path/to/env-server.js', '--verbose'],
+            env: {
+              API_KEY: 'YOUR_API_KEY',
+              DEBUG: 'true',
+            },
+          },
+        },
+      })
+    })
+  })
+
   describe('Server Key Generation', () => {
     it('should generate correct server keys', () => {
       const server: MCPServerInput = {
@@ -236,6 +345,28 @@ describe('generateMarkdownDocumentation', () => {
     expect(markdown).toContain('"slack-mcp-server@latest"')
     expect(markdown).toContain('"--transport"')
     expect(markdown).toContain('"stdio"')
+  })
+
+  it('should generate markdown for local command server', () => {
+    const localServer: MCPServerInput = {
+      serverType: 'local',
+      serverName: 'Resend Server',
+      scriptPath: '/absolute/path/to/script.js',
+      commandArgs: '--key=YOUR_API_KEY',
+      environmentVariables: [],
+    }
+
+    const markdown = generateMarkdownDocumentation(localServer)
+
+    expect(markdown).toContain('# Installation Instructions for Resend Server')
+    expect(markdown).toContain('Install in Cursor')
+    expect(markdown).toContain('Install in Claude Desktop')
+    expect(markdown).toContain('"type": "command"')
+    expect(markdown).toContain('node /absolute/path/to/script.js')
+    expect(markdown).toContain('--key=YOUR_API_KEY')
+    // Should only show Cursor and Claude Desktop for local servers
+    expect(markdown).not.toContain('Install in VS Code')
+    expect(markdown).not.toContain('Install in Continue')
   })
 
   it('should generate markdown without description', () => {

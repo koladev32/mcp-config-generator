@@ -13,6 +13,8 @@ export function generateMCPConfigurations(input: MCPServerInput): MCPClientConfi
     url: input.serverType === 'remote' ? input.serverUrl : undefined,
     packageName: input.serverType === 'package' ? input.packageName : undefined,
     packageArgs: input.serverType === 'package' ? input.packageArgs : undefined,
+    scriptPath: input.serverType === 'local' ? input.scriptPath : undefined,
+    commandArgs: input.serverType === 'local' ? input.commandArgs : undefined,
     headers,
   };
 
@@ -22,7 +24,12 @@ export function generateMCPConfigurations(input: MCPServerInput): MCPClientConfi
 export function generateMarkdownDocumentation(input: MCPServerInput): string {
   const configs = generateMCPConfigurations(input);
   
-  const sections = MCP_CLIENTS.map((client) => {
+  // For local command servers, only show Cursor and Claude Desktop
+  const clientsToShow = input.serverType === 'local' 
+    ? MCP_CLIENTS.filter(client => ['cursor', 'claude-desktop'].includes(client.id))
+    : MCP_CLIENTS;
+  
+  const sections = clientsToShow.map((client) => {
     const config = JSON.stringify(configs[client.id], null, 2);
     return `<details>
 <summary><b>Install in ${client.name}</b></summary>

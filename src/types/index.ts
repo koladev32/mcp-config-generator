@@ -22,6 +22,14 @@ export const MCPServerSchema = z.discriminatedUnion('serverType', [
     description: z.string().optional(),
     environmentVariables: z.array(EnvironmentVariableSchema).default([]),
   }),
+  z.object({
+    serverType: z.literal('local'),
+    serverName: z.string().min(1, 'Server name is required'),
+    scriptPath: z.string().min(1, 'Script path is required'),
+    commandArgs: z.string().optional(),
+    description: z.string().optional(),
+    environmentVariables: z.array(EnvironmentVariableSchema).default([]),
+  }),
 ]);
 
 export type EnvironmentVariable = z.infer<typeof EnvironmentVariableSchema>;

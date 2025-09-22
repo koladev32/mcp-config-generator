@@ -69,7 +69,10 @@ export default function Home() {
           {/* Preview Grid */}
           {mcpConfigs && (
             <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-6 items-stretch">
-              {MCP_CLIENTS.map(client => (
+              {(config?.serverType === 'local' 
+                ? MCP_CLIENTS.filter(client => ['cursor', 'claude-desktop'].includes(client.id))
+                : MCP_CLIENTS
+              ).map(client => (
                 <ConfigPreview
                   key={client.id}
                   title={client.name}

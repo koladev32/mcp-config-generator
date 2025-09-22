@@ -101,6 +101,57 @@ describe('MCPServerSchema', () => {
     })
   })
 
+  describe('Local Command Server Validation', () => {
+    it('should validate a valid local command server', () => {
+      const validLocalServer = {
+        serverType: 'local' as const,
+        serverName: 'Resend Server',
+        scriptPath: '/absolute/path/to/script.js',
+        commandArgs: '--key=YOUR_API_KEY --sender=email@domain.com',
+        description: 'A local Resend email server',
+        environmentVariables: [
+          {
+            key: 'RESEND_API_KEY',
+            value: 'test-key',
+            isSecret: true,
+          },
+        ],
+      }
+
+      const result = MCPServerSchema.safeParse(validLocalServer)
+      expect(result.success).toBe(true)
+      if (result.success) {
+        expect(result.data.serverType).toBe('local')
+        expect(result.data.scriptPath).toBe('/absolute/path/to/script.js')
+        expect(result.data.commandArgs).toBe('--key=YOUR_API_KEY --sender=email@domain.com')
+      }
+    })
+
+    it('should reject local server without script path', () => {
+      const invalidLocalServer = {
+        serverType: 'local' as const,
+        serverName: 'Test Server',
+        // Missing scriptPath
+        environmentVariables: [],
+      }
+
+      const result = MCPServerSchema.safeParse(invalidLocalServer)
+      expect(result.success).toBe(false)
+    })
+
+    it('should validate local server without arguments', () => {
+      const validLocalServer = {
+        serverType: 'local' as const,
+        serverName: 'Simple Server',
+        scriptPath: '/path/to/simple.js',
+        environmentVariables: [],
+      }
+
+      const result = MCPServerSchema.safeParse(validLocalServer)
+      expect(result.success).toBe(true)
+    })
+  })
+
   describe('Common Validation', () => {
     it('should reject server without name', () => {
       const invalidServer = {

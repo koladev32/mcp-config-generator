@@ -8,10 +8,12 @@ export interface MCPClient {
 }
 
 export interface ServerConfig {
-  type: 'remote' | 'package';
+  type: 'remote' | 'package' | 'local';
   url?: string;
   packageName?: string;
   packageArgs?: string;
+  scriptPath?: string;
+  commandArgs?: string;
   headers: Record<string, string>;
 }
 
@@ -27,10 +29,15 @@ export const MCP_CLIENTS: MCPClient[] = [
               url: serverConfig.url,
               ...(Object.keys(serverConfig.headers).length > 0 && { headers: serverConfig.headers }),
             }
-          : {
+          : serverConfig.type === 'package'
+          ? {
               command: 'npx',
               args: ['-y', serverConfig.packageName, ...(serverConfig.packageArgs ? serverConfig.packageArgs.split(' ') : [])],
               ...(Object.keys(serverConfig.headers).length > 0 && { env: serverConfig.headers }),
+            }
+          : {
+              type: 'command',
+              command: `node ${serverConfig.scriptPath}${serverConfig.commandArgs ? ` ${serverConfig.commandArgs}` : ''}`,
             },
       },
     }),
@@ -48,9 +55,15 @@ export const MCP_CLIENTS: MCPClient[] = [
               url: serverConfig.url,
               ...(Object.keys(serverConfig.headers).length > 0 && { headers: serverConfig.headers }),
             }
-          : {
+          : serverConfig.type === 'package'
+          ? {
               command: 'npx',
               args: ['-y', serverConfig.packageName, ...(serverConfig.packageArgs ? serverConfig.packageArgs.split(' ') : [])],
+              ...(Object.keys(serverConfig.headers).length > 0 && { env: serverConfig.headers }),
+            }
+          : {
+              command: 'node',
+              args: [serverConfig.scriptPath, ...(serverConfig.commandArgs ? serverConfig.commandArgs.split(' ') : [])],
               ...(Object.keys(serverConfig.headers).length > 0 && { env: serverConfig.headers }),
             },
       },
