@@ -77,7 +77,7 @@ export default function Home() {
           </Card>
 
           {/* Export Button */}
-          <div className="flex justify-start mb-8">
+          <div className="flex justify-center md:justify-start mb-8">
             <Button
               onClick={handleCopyMarkdown}
               disabled={!config}
