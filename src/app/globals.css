@@ -162,3 +162,9 @@ pre::-webkit-scrollbar-thumb:hover {
     @apply bg-background text-foreground;
   }
 }
+
+@layer components {
+  .btn {
+    @apply rounded-md;
+  }
+}

@@ -29,7 +29,7 @@ export default function ConfigPreview({ title, config, fileName, description }: 
           <Button
             onClick={handleCopyConfig}
             size="sm"
-            className="rounded-full"
+            className="rounded-md"
           >
             Copy
           </Button>

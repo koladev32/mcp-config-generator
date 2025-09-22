@@ -1,17 +1,25 @@
-import { RemoteMCPServerInput, MCPClientConfig } from '@/types';
-import { generateAllConfigurations, MCP_CLIENTS } from '@/config/mcp-clients';
+import { MCPServerInput, MCPClientConfig } from '@/types';
+import { generateAllConfigurations, MCP_CLIENTS, ServerConfig } from '@/config/mcp-clients';
 
-export function generateMCPConfigurations(input: RemoteMCPServerInput): MCPClientConfig {
+export function generateMCPConfigurations(input: MCPServerInput): MCPClientConfig {
   const serverKey = input.serverName.toLowerCase().replace(/\s+/g, '-');
   const headers = input.environmentVariables.reduce((acc, envVar) => {
     acc[envVar.key] = envVar.isSecret ? `YOUR_${envVar.key}` : envVar.value;
     return acc;
   }, {} as Record<string, string>);
 
-  return generateAllConfigurations(serverKey, input.serverUrl, headers);
+  const serverConfig: ServerConfig = {
+    type: input.serverType,
+    url: input.serverType === 'remote' ? input.serverUrl : undefined,
+    packageName: input.serverType === 'package' ? input.packageName : undefined,
+    packageArgs: input.serverType === 'package' ? input.packageArgs : undefined,
+    headers,
+  };
+
+  return generateAllConfigurations(serverKey, serverConfig);
 }
 
-export function generateMarkdownDocumentation(input: RemoteMCPServerInput): string {
+export function generateMarkdownDocumentation(input: MCPServerInput): string {
   const configs = generateMCPConfigurations(input);
   
   const sections = MCP_CLIENTS.map((client) => {

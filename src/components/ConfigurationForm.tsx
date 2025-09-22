@@ -1,20 +1,21 @@
 'use client';
 
 import { useState } from 'react';
-import { RemoteMCPServerInput, EnvironmentVariable } from '@/types';
-import { RemoteMCPServerSchema } from '@/types';
+import { MCPServerInput, EnvironmentVariable, MCPServerSchema } from '@/types';
 import { Input } from '@/components/ui/input';
 import { Textarea } from '@/components/ui/textarea';
 import { Button } from '@/components/ui/button';
 import { Checkbox } from '@/components/ui/checkbox';
 import { Label } from '@/components/ui/label';
+import { RadioGroup, RadioGroupItem } from '@/components/ui/radio-group';
 
 interface ConfigurationFormProps {
-  onConfigChange: (config: RemoteMCPServerInput) => void;
+  onConfigChange: (config: MCPServerInput) => void;
 }
 
 export default function ConfigurationForm({ onConfigChange }: ConfigurationFormProps) {
-  const [formData, setFormData] = useState<RemoteMCPServerInput>({
+  const [formData, setFormData] = useState<MCPServerInput>({
+    serverType: 'remote',
     serverName: '',
     serverUrl: '',
     description: '',
@@ -23,8 +24,8 @@ export default function ConfigurationForm({ onConfigChange }: ConfigurationFormP
 
   const [errors, setErrors] = useState<Record<string, string>>({});
 
-  const handleInputChange = (field: keyof RemoteMCPServerInput, value: string) => {
-    const newData = { ...formData, [field]: value };
+  const handleInputChange = (field: string, value: string | 'remote' | 'package') => {
+    const newData = { ...formData, [field]: value } as MCPServerInput;
     setFormData(newData);
     
     // Clear error for this field
@@ -59,9 +60,9 @@ export default function ConfigurationForm({ onConfigChange }: ConfigurationFormP
     validateAndUpdateConfig(newData);
   };
 
-  const validateAndUpdateConfig = (data: RemoteMCPServerInput) => {
+  const validateAndUpdateConfig = (data: MCPServerInput) => {
     try {
-      const validatedData = RemoteMCPServerSchema.parse(data);
+      const validatedData = MCPServerSchema.parse(data);
       setErrors({});
       onConfigChange(validatedData);
     } catch (error: unknown) {
@@ -78,6 +79,27 @@ export default function ConfigurationForm({ onConfigChange }: ConfigurationFormP
 
   return (
     <div className="space-y-6">
+      {/* Server Type Selection */}
+      <div>
+        <Label className="text-sm font-medium mb-3 block">
+          Server Type *
+        </Label>
+        <RadioGroup
+          value={formData.serverType}
+          onValueChange={(value: 'remote' | 'package') => handleInputChange('serverType', value)}
+          className="flex gap-6"
+        >
+          <div className="flex items-center space-x-2">
+            <RadioGroupItem value="remote" id="remote" />
+            <Label htmlFor="remote">Remote Server (URL)</Label>
+          </div>
+          <div className="flex items-center space-x-2">
+            <RadioGroupItem value="package" id="package" />
+            <Label htmlFor="package">Package Server (npx)</Label>
+          </div>
+        </RadioGroup>
+      </div>
+
       {/* Server Name */}
       <div>
         <Label htmlFor="serverName" className="text-sm font-medium mb-2">
@@ -96,23 +118,59 @@ export default function ConfigurationForm({ onConfigChange }: ConfigurationFormP
         )}
       </div>
 
-      {/* Server URL */}
-      <div>
-        <Label htmlFor="serverUrl" className="text-sm font-medium mb-2">
-          Server URL *
-        </Label>
-        <Input
-          type="url"
-          id="serverUrl"
-          value={formData.serverUrl}
-          onChange={(e) => handleInputChange('serverUrl', e.target.value)}
-          className={errors.serverUrl ? 'border-destructive' : ''}
-          placeholder="https://mcp.example.com/mcp"
-        />
-        {errors.serverUrl && (
-          <p className="mt-1 text-sm text-destructive">{errors.serverUrl}</p>
-        )}
-      </div>
+      {/* Conditional Fields based on Server Type */}
+      {formData.serverType === 'remote' ? (
+        <div>
+          <Label htmlFor="serverUrl" className="text-sm font-medium mb-2">
+            Server URL *
+          </Label>
+          <Input
+            type="url"
+            id="serverUrl"
+            value={formData.serverUrl || ''}
+            onChange={(e) => handleInputChange('serverUrl', e.target.value)}
+            className={errors.serverUrl ? 'border-destructive' : ''}
+            placeholder="https://mcp.example.com/mcp"
+          />
+          {errors.serverUrl && (
+            <p className="mt-1 text-sm text-destructive">{errors.serverUrl}</p>
+          )}
+        </div>
+      ) : (
+        <>
+          <div>
+            <Label htmlFor="packageName" className="text-sm font-medium mb-2">
+              Package Name *
+            </Label>
+            <Input
+              type="text"
+              id="packageName"
+              value={formData.packageName || ''}
+              onChange={(e) => handleInputChange('packageName', e.target.value)}
+              className={errors.packageName ? 'border-destructive' : ''}
+              placeholder="e.g., slack-mcp-server@latest"
+            />
+            {errors.packageName && (
+              <p className="mt-1 text-sm text-destructive">{errors.packageName}</p>
+            )}
+          </div>
+          <div>
+            <Label htmlFor="packageArgs" className="text-sm font-medium mb-2">
+              Package Arguments (Optional)
+            </Label>
+            <Input
+              type="text"
+              id="packageArgs"
+              value={formData.packageArgs || ''}
+              onChange={(e) => handleInputChange('packageArgs', e.target.value)}
+              placeholder="e.g., --transport stdio"
+            />
+            <p className="mt-1 text-xs text-muted-foreground">
+              Space-separated arguments to pass to the package
+            </p>
+          </div>
+        </>
+      )}
 
       {/* Description */}
       <div>
@@ -138,7 +196,7 @@ export default function ConfigurationForm({ onConfigChange }: ConfigurationFormP
             type="button"
             onClick={addEnvironmentVariable}
             size="sm"
-            className="rounded-full"
+            className="rounded-md"
           >
             + Add Variable
           </Button>

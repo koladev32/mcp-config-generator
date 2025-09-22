@@ -4,7 +4,7 @@ import { useState } from 'react';
 import ConfigurationForm from '@/components/ConfigurationForm';
 import ConfigPreview from '@/components/ConfigPreview';
 import { generateMCPConfigurations, generateMarkdownDocumentation } from '@/lib/config-generators';
-import { RemoteMCPServerInput } from '@/types';
+import { MCPServerInput } from '@/types';
 import { MCP_CLIENTS } from '@/config/mcp-clients';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
@@ -12,9 +12,9 @@ import { Toaster } from '@/components/ui/sonner';
 import { toast } from 'sonner';
 
 export default function Home() {
-  const [config, setConfig] = useState<RemoteMCPServerInput | null>(null);
+  const [config, setConfig] = useState<MCPServerInput | null>(null);
 
-  const handleConfigChange = (newConfig: RemoteMCPServerInput) => {
+  const handleConfigChange = (newConfig: MCPServerInput) => {
     setConfig(newConfig);
   };
 
@@ -60,7 +60,7 @@ export default function Home() {
               onClick={handleCopyMarkdown}
               disabled={!config}
               size="lg"
-              className="px-8 py-4 rounded-full font-medium flex items-center gap-3 text-sm sm:text-base"
+              className="px-8 py-4 rounded-md font-medium flex items-center gap-3 text-sm sm:text-base"
             >
               Copy Installation Guide (Markdown)
             </Button>
