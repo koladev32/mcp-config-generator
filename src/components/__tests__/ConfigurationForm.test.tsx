@@ -151,4 +151,64 @@ describe('ConfigurationForm', () => {
       environmentVariables: [],
     })
   })
+
+  it('should reset fields when switching server types', async () => {
+    const user = userEvent.setup()
+    render(<ConfigurationForm onConfigChange={mockOnConfigChange} />)
+
+    // Fill in remote server data
+    const serverNameInput = screen.getByLabelText(/server name/i)
+    const serverUrlInput = screen.getByLabelText(/server url/i)
+    
+    await user.type(serverNameInput, 'Test Server')
+    await user.type(serverUrlInput, 'https://example.com/mcp')
+
+    // Clear mock calls to focus on the type switch
+    mockOnConfigChange.mockClear()
+
+    // Switch to package type
+    const packageRadio = screen.getByLabelText(/package server/i)
+    await user.click(packageRadio)
+
+    // Check that package fields are now visible and remote fields are cleared
+    expect(screen.getByLabelText(/package name/i)).toBeInTheDocument()
+    expect(screen.queryByLabelText(/server url/i)).not.toBeInTheDocument()
+    
+    // Check that the form data was reset (package fields should be empty)
+    expect(mockOnConfigChange).toHaveBeenCalledWith({
+      serverType: 'package',
+      serverName: 'Test Server', // Should be preserved
+      serverUrl: '', // Should be reset
+      packageName: '', // Should be reset
+      packageArgs: '', // Should be reset
+      scriptPath: '', // Should be reset
+      commandArgs: '', // Should be reset
+      description: '', // Should be preserved
+      environmentVariables: [], // Should be preserved
+    })
+
+    // Clear mock calls again
+    mockOnConfigChange.mockClear()
+
+    // Switch to local type
+    const localRadio = screen.getByLabelText(/local command/i)
+    await user.click(localRadio)
+
+    // Check that local fields are now visible and package fields are cleared
+    expect(screen.getByLabelText(/script path/i)).toBeInTheDocument()
+    expect(screen.queryByLabelText(/package name/i)).not.toBeInTheDocument()
+    
+    // Check that the form data was reset again
+    expect(mockOnConfigChange).toHaveBeenCalledWith({
+      serverType: 'local',
+      serverName: 'Test Server', // Should be preserved
+      serverUrl: '', // Should be reset
+      packageName: '', // Should be reset
+      packageArgs: '', // Should be reset
+      scriptPath: '', // Should be reset
+      commandArgs: '', // Should be reset
+      description: '', // Should be preserved
+      environmentVariables: [], // Should be preserved
+    })
+  })
 })

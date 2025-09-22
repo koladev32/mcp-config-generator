@@ -13,8 +13,17 @@ import { toast } from 'sonner';
 
 export default function Home() {
   const [config, setConfig] = useState<MCPServerInput | null>(null);
+  const [previousServerType, setPreviousServerType] = useState<string | null>(null);
 
   const handleConfigChange = (newConfig: MCPServerInput) => {
+    // If server type changed, reset the config completely
+    if (previousServerType && previousServerType !== newConfig.serverType) {
+      setConfig(null);
+      setPreviousServerType(newConfig.serverType);
+      return;
+    }
+    
+    setPreviousServerType(newConfig.serverType);
     setConfig(newConfig);
   };
 

@@ -1,6 +1,6 @@
 'use client';
 
-import { useState } from 'react';
+import React, { useState } from 'react';
 import { MCPServerInput, EnvironmentVariable, MCPServerSchema } from '@/types';
 import { Input } from '@/components/ui/input';
 import { Textarea } from '@/components/ui/textarea';
@@ -20,21 +20,51 @@ export default function ConfigurationForm({ onConfigChange }: ConfigurationFormP
     serverUrl: '',
     description: '',
     environmentVariables: [],
-  });
+  } as MCPServerInput);
 
   const [errors, setErrors] = useState<Record<string, string>>({});
 
   const handleInputChange = (field: string, value: string | 'remote' | 'package' | 'local') => {
-    const newData = { ...formData, [field]: value } as MCPServerInput;
-    setFormData(newData);
+    let newData = { ...formData, [field]: value } as Record<string, unknown>;
     
-    // Clear error for this field
-    if (errors[field]) {
-      setErrors({ ...errors, [field]: '' });
+    // If server type is changing, reset irrelevant fields
+    if (field === 'serverType') {
+      newData = {
+        ...newData,
+        // Reset all server-specific fields
+        serverUrl: '',
+        packageName: '',
+        packageArgs: '',
+        scriptPath: '',
+        commandArgs: '',
+        // Keep common fields
+        serverName: newData.serverName,
+        description: newData.description,
+        environmentVariables: newData.environmentVariables,
+      };
     }
     
+    setFormData(newData as MCPServerInput);
+    
+    // Clear errors
+    const newErrors = { ...errors };
+    if (newErrors[field]) {
+      newErrors[field] = '';
+    }
+    
+    // If server type is changing, clear errors for all server-specific fields
+    if (field === 'serverType') {
+      newErrors.serverUrl = '';
+      newErrors.packageName = '';
+      newErrors.packageArgs = '';
+      newErrors.scriptPath = '';
+      newErrors.commandArgs = '';
+    }
+    
+    setErrors(newErrors);
+    
     // Validate and update config
-    validateAndUpdateConfig(newData);
+    validateAndUpdateConfig(newData as MCPServerInput);
   };
 
   const handleEnvironmentVariableChange = (index: number, field: keyof EnvironmentVariable, value: string | boolean) => {
@@ -74,6 +104,10 @@ export default function ConfigurationForm({ onConfigChange }: ConfigurationFormP
         });
       }
       setErrors(newErrors);
+      
+      // Still call onConfigChange even if validation fails, so the UI can update
+      // This allows the form to show the current state even with validation errors
+      onConfigChange(data);
     }
   };
 

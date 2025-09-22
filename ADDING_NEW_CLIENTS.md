@@ -125,8 +125,9 @@ Let's say you want to add support for "MyIDE":
 {
   mcpServers: {
     'my-server': {
-      type: 'command',
-      command: 'node /absolute/path/to/script.js --key=YOUR_API_KEY'
+      command: 'node',
+      args: ['/absolute/path/to/script.js', '--key=YOUR_API_KEY'],
+      env: { 'API_KEY': 'YOUR_API_KEY' }
     }
   }
 }
@@ -176,7 +177,7 @@ Let's say you want to add support for "MyIDE":
 4. **Documentation links**: Provide working links to official MCP documentation
 5. **Test thoroughly**: Verify the generated configuration works with the actual client
 6. **Handle all server types**: Support remote, package, and local command servers
-7. **Environment variables**: Use `headers` for remote servers, `env` for package/local servers
+7. **Environment variables**: Use `headers` for remote servers, `env` for package/local servers (both Cursor and Claude Desktop)
 8. **Local command limitations**: Only Cursor and Claude Desktop support local command servers
 
 ## Server Type Support Matrix

@@ -184,8 +184,11 @@ describe('generateMCPConfigurations', () => {
       expect(configs.cursor).toEqual({
         mcpServers: {
           'resend-server': {
-            type: 'command',
-            command: 'node /absolute/path/to/script.js --key=YOUR_API_KEY --sender=email@domain.com',
+            command: 'node',
+            args: ['/absolute/path/to/script.js', '--key=YOUR_API_KEY', '--sender=email@domain.com'],
+            env: {
+              RESEND_API_KEY: 'YOUR_RESEND_API_KEY',
+            },
           },
         },
       })
@@ -217,8 +220,8 @@ describe('generateMCPConfigurations', () => {
       expect(configs.cursor).toEqual({
         mcpServers: {
           'simple-server': {
-            type: 'command',
-            command: 'node /path/to/simple.js',
+            command: 'node',
+            args: ['/path/to/simple.js'],
           },
         },
       })
@@ -361,8 +364,8 @@ describe('generateMarkdownDocumentation', () => {
     expect(markdown).toContain('# Installation Instructions for Resend Server')
     expect(markdown).toContain('Install in Cursor')
     expect(markdown).toContain('Install in Claude Desktop')
-    expect(markdown).toContain('"type": "command"')
-    expect(markdown).toContain('node /absolute/path/to/script.js')
+    expect(markdown).toContain('"command": "node"')
+    expect(markdown).toContain('"/absolute/path/to/script.js"')
     expect(markdown).toContain('--key=YOUR_API_KEY')
     // Should only show Cursor and Claude Desktop for local servers
     expect(markdown).not.toContain('Install in VS Code')
@@ -381,5 +384,57 @@ describe('generateMarkdownDocumentation', () => {
 
     expect(markdown).toContain('# Installation Instructions for Simple Server')
     expect(markdown).not.toContain('**')
+  })
+
+  it('should remove empty fields from generated configurations', () => {
+    const serverWithEmptyFields: MCPServerInput = {
+      serverType: 'remote',
+      serverName: 'Test Server',
+      serverUrl: 'https://example.com/mcp',
+      description: '', // Empty description
+      environmentVariables: [
+        {
+          key: 'API_KEY',
+          value: '', // Empty value
+          isSecret: false,
+        },
+        {
+          key: 'VALID_KEY',
+          value: 'valid-value',
+          isSecret: false,
+        },
+      ],
+    }
+
+    const configs = generateMCPConfigurations(serverWithEmptyFields)
+    const cursorConfig = configs.cursor as Record<string, unknown>
+
+    // Should not include empty description in the config
+    expect(cursorConfig).not.toHaveProperty('description')
+    
+    // Should not include empty environment variables in headers
+    expect(cursorConfig.mcpServers['test-server'].headers).not.toHaveProperty('API_KEY')
+    expect(cursorConfig.mcpServers['test-server'].headers).toHaveProperty('VALID_KEY')
+    
+    // Should include valid fields
+    expect(cursorConfig.mcpServers['test-server']).toHaveProperty('url')
+    expect(cursorConfig.mcpServers['test-server'].url).toBe('https://example.com/mcp')
+  })
+
+  it('should remove empty args from package configurations', () => {
+    const packageServerWithEmptyArgs: MCPServerInput = {
+      serverType: 'package',
+      serverName: 'Test Package',
+      packageName: 'test-package',
+      packageArgs: '', // Empty args
+      environmentVariables: [],
+    }
+
+    const configs = generateMCPConfigurations(packageServerWithEmptyArgs)
+    const cursorConfig = configs.cursor as Record<string, unknown>
+
+    // Should not include empty packageArgs in the args array
+    expect(cursorConfig.mcpServers['test-package'].args).toEqual(['-y', 'test-package'])
+    expect(cursorConfig.mcpServers['test-package'].args).not.toContain('')
   })
 })

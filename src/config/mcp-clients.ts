@@ -36,8 +36,9 @@ export const MCP_CLIENTS: MCPClient[] = [
               ...(Object.keys(serverConfig.headers).length > 0 && { env: serverConfig.headers }),
             }
           : {
-              type: 'command',
-              command: `node ${serverConfig.scriptPath}${serverConfig.commandArgs ? ` ${serverConfig.commandArgs}` : ''}`,
+              command: 'node',
+              args: [serverConfig.scriptPath, ...(serverConfig.commandArgs ? serverConfig.commandArgs.split(' ') : [])],
+              ...(Object.keys(serverConfig.headers).length > 0 && { env: serverConfig.headers }),
             },
       },
     }),
