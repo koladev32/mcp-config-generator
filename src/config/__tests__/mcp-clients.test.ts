@@ -7,9 +7,11 @@ describe('MCP_CLIENTS', () => {
       'claude-desktop',
       'vscode',
       'continue',
-      'aider',
-      'open-webui',
       'anything-llm',
+      'qodo-gen',
+      'kiro',
+      'opencode',
+      'gemini-cli',
     ]
 
     expect(MCP_CLIENTS).toHaveLength(expectedClients.length)
@@ -221,49 +223,16 @@ describe('generateAllConfigurations', () => {
       const configs = generateAllConfigurations('test-server', serverConfig)
 
       expect(configs.continue).toEqual({
-        models: [],
-        customCommands: [],
-        mcpServers: {
-          'test-server': {
-            url: 'https://example.com/mcp',
-          },
-        },
-      })
-    })
-
-    it('should generate correct Aider configuration', () => {
-      const serverConfig: ServerConfig = {
-        type: 'remote',
-        url: 'https://example.com/mcp',
-        headers: {},
-      }
-
-      const configs = generateAllConfigurations('test-server', serverConfig)
-
-      expect(configs.aider).toEqual({
-        mcp_servers: {
-          'test-server': {
-            url: 'https://example.com/mcp',
-          },
-        },
-      })
-    })
-
-    it('should generate correct Open WebUI configuration', () => {
-      const serverConfig: ServerConfig = {
-        type: 'remote',
-        url: 'https://example.com/mcp',
-        headers: {},
-      }
-
-      const configs = generateAllConfigurations('test-server', serverConfig)
-
-      expect(configs['open-webui']).toEqual({
-        mcp_servers: {
-          'test-server': {
-            url: 'https://example.com/mcp',
-          },
-        },
+        experimental: {
+          modelContextProtocolServers: [
+            {
+              transport: {
+                type: 'streamable-http',
+                url: 'https://example.com/mcp',
+              }
+            }
+          ]
+        }
       })
     })
 
@@ -277,11 +246,83 @@ describe('generateAllConfigurations', () => {
       const configs = generateAllConfigurations('test-server', serverConfig)
 
       expect(configs['anything-llm']).toEqual({
+        mcpServers: {
+          'test-server': {
+            type: 'streamable',
+            url: 'https://example.com/mcp',
+          },
+        },
+      })
+    })
+
+    it('should generate correct Qodo Gen configuration', () => {
+      const serverConfig: ServerConfig = {
+        type: 'remote',
+        url: 'https://example.com/mcp',
+        headers: {},
+      }
+
+      const configs = generateAllConfigurations('test-server', serverConfig)
+
+      expect(configs['qodo-gen']).toEqual({
+        mcpServers: {
+          'test-server': {
+            url: 'https://example.com/mcp',
+          },
+        },
+      })
+    })
+
+    it('should generate correct Kiro configuration', () => {
+      const serverConfig: ServerConfig = {
+        type: 'remote',
+        url: 'https://example.com/mcp',
+        headers: {},
+      }
+
+      const configs = generateAllConfigurations('test-server', serverConfig)
+
+      expect(configs.kiro).toEqual({
+        mcpServers: {
+          'test-server': {
+            url: 'https://example.com/mcp',
+          },
+        },
+      })
+    })
+
+    it('should generate correct opencode configuration', () => {
+      const serverConfig: ServerConfig = {
+        type: 'remote',
+        url: 'https://example.com/mcp',
+        headers: {},
+      }
+
+      const configs = generateAllConfigurations('test-server', serverConfig)
+
+      expect(configs.opencode).toEqual({
         mcp: {
-          servers: {
-            'test-server': {
-              url: 'https://example.com/mcp',
-            },
+          'test-server': {
+            type: 'remote',
+            url: 'https://example.com/mcp',
+          },
+        },
+      })
+    })
+
+    it('should generate correct Gemini CLI configuration', () => {
+      const serverConfig: ServerConfig = {
+        type: 'remote',
+        url: 'https://example.com/mcp',
+        headers: {},
+      }
+
+      const configs = generateAllConfigurations('test-server', serverConfig)
+
+      expect(configs['gemini-cli']).toEqual({
+        mcpServers: {
+          'test-server': {
+            url: 'https://example.com/mcp',
           },
         },
       })

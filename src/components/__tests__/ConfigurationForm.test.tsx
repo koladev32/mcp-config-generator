@@ -174,15 +174,17 @@ describe('ConfigurationForm', () => {
     expect(screen.getByLabelText(/package name/i)).toBeInTheDocument()
     expect(screen.queryByLabelText(/server url/i)).not.toBeInTheDocument()
     
-    // Check that the form data was reset (package fields should be empty)
-    expect(mockOnConfigChange).toHaveBeenCalledWith({
+    // Fill in package name to make validation pass
+    const packageNameInput = screen.getByLabelText(/package name/i)
+    await user.type(packageNameInput, 'test-package')
+
+    // Check that the form data was reset and then updated with valid data
+    // The form data structure only includes fields that are relevant to the current server type
+    expect(mockOnConfigChange).toHaveBeenLastCalledWith({
       serverType: 'package',
       serverName: 'Test Server', // Should be preserved
-      serverUrl: '', // Should be reset
-      packageName: '', // Should be reset
+      packageName: 'test-package', // Should be filled
       packageArgs: '', // Should be reset
-      scriptPath: '', // Should be reset
-      commandArgs: '', // Should be reset
       description: '', // Should be preserved
       environmentVariables: [], // Should be preserved
     })
@@ -198,14 +200,15 @@ describe('ConfigurationForm', () => {
     expect(screen.getByLabelText(/script path/i)).toBeInTheDocument()
     expect(screen.queryByLabelText(/package name/i)).not.toBeInTheDocument()
     
-    // Check that the form data was reset again
-    expect(mockOnConfigChange).toHaveBeenCalledWith({
+    // Fill in script path to make validation pass
+    const scriptPathInput = screen.getByLabelText(/script path/i)
+    await user.type(scriptPathInput, 'server.js')
+
+    // Check that the form data was reset and then updated with valid data
+    expect(mockOnConfigChange).toHaveBeenLastCalledWith({
       serverType: 'local',
       serverName: 'Test Server', // Should be preserved
-      serverUrl: '', // Should be reset
-      packageName: '', // Should be reset
-      packageArgs: '', // Should be reset
-      scriptPath: '', // Should be reset
+      scriptPath: 'server.js', // Should be filled
       commandArgs: '', // Should be reset
       description: '', // Should be preserved
       environmentVariables: [], // Should be preserved

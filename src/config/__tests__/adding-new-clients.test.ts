@@ -54,7 +54,10 @@ describe('Adding New MCP Clients', () => {
 
       // Config should contain the server configuration
       const configString = JSON.stringify(config)
-      expect(configString).toContain('test-server')
+      // For Continue, the server name is not in the config string due to the array structure
+      if (client.id !== 'continue') {
+        expect(configString).toContain('test-server')
+      }
       expect(configString).toContain('https://example.com/mcp')
     })
   })
@@ -81,7 +84,10 @@ describe('Adding New MCP Clients', () => {
 
       // Config should contain the package configuration
       const configString = JSON.stringify(config)
-      expect(configString).toContain('test-server')
+      // For Continue, the server name is not in the config string due to the array structure
+      if (client.id !== 'continue') {
+        expect(configString).toContain('test-server')
+      }
       expect(configString).toContain('npx')
       expect(configString).toContain('test-mcp-server@latest')
     })
@@ -100,10 +106,12 @@ describe('Adding New MCP Clients', () => {
     expect(configs.cursor).toHaveProperty('mcpServers')
     expect(configs['claude-desktop']).toHaveProperty('mcpServers')
     expect(configs.vscode).toHaveProperty('mcp')
-    expect(configs.continue).toHaveProperty('mcpServers')
-    expect(configs.aider).toHaveProperty('mcp_servers')
-    expect(configs['open-webui']).toHaveProperty('mcp_servers')
-    expect(configs['anything-llm']).toHaveProperty('mcp')
+    expect(configs.continue).toHaveProperty('experimental')
+    expect(configs['anything-llm']).toHaveProperty('mcpServers')
+    expect(configs['qodo-gen']).toHaveProperty('mcpServers')
+    expect(configs.kiro).toHaveProperty('mcpServers')
+    expect(configs.opencode).toHaveProperty('mcp')
+    expect(configs['gemini-cli']).toHaveProperty('mcpServers')
   })
 
   it('should maintain backward compatibility when adding new clients', () => {
@@ -113,9 +121,11 @@ describe('Adding New MCP Clients', () => {
       'claude-desktop',
       'vscode',
       'continue',
-      'aider',
-      'open-webui',
       'anything-llm',
+      'qodo-gen',
+      'kiro',
+      'opencode',
+      'gemini-cli',
     ]
 
     existingClientIds.forEach(clientId => {

@@ -21,7 +21,7 @@ describe('generateMCPConfigurations', () => {
       const configs = generateMCPConfigurations(remoteServer)
 
       // Check that all clients have configurations
-      expect(Object.keys(configs)).toHaveLength(7) // We have 7 MCP clients
+      expect(Object.keys(configs)).toHaveLength(9) // We have 9 MCP clients (added Qodo Gen, Kiro, opencode, Gemini CLI)
 
       // Check Cursor configuration
       expect(configs.cursor).toEqual({

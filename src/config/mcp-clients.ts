@@ -102,88 +102,175 @@ export const MCP_CLIENTS: MCPClient[] = [
     name: 'Continue',
     fileName: 'config.json',
     configGenerator: (serverKey, serverConfig) => ({
-      models: [],
-      customCommands: [],
+      experimental: {
+        modelContextProtocolServers: [
+          serverConfig.type === 'remote' 
+            ? {
+                transport: {
+                  type: 'streamable-http',
+                  url: serverConfig.url,
+                  ...(Object.keys(serverConfig.headers).length > 0 && { headers: serverConfig.headers }),
+                }
+              }
+            : serverConfig.type === 'package'
+            ? {
+                transport: {
+                  type: 'stdio',
+                  command: 'npx',
+                  args: ['-y', serverConfig.packageName, ...(serverConfig.packageArgs ? serverConfig.packageArgs.split(' ') : [])],
+                  ...(Object.keys(serverConfig.headers).length > 0 && { env: serverConfig.headers }),
+                }
+              }
+            : {
+                transport: {
+                  type: 'stdio',
+                  command: 'node',
+                  args: [serverConfig.scriptPath, ...(serverConfig.commandArgs ? serverConfig.commandArgs.split(' ') : [])],
+                  ...(Object.keys(serverConfig.headers).length > 0 && { env: serverConfig.headers }),
+                }
+              }
+        ]
+      }
+    }),
+    documentationUrl: 'https://docs.continue.dev/context-providers/mcp',
+    description: 'Continue.dev IDE with MCP support',
+  },
+  {
+    id: 'anything-llm',
+    name: 'AnythingLLM',
+    fileName: 'anythingllm_mcp_servers.json',
+    configGenerator: (serverKey, serverConfig) => ({
+      mcpServers: {
+        [serverKey]: serverConfig.type === 'remote' 
+          ? {
+              type: 'streamable',
+              url: serverConfig.url,
+              ...(Object.keys(serverConfig.headers).length > 0 && { headers: serverConfig.headers }),
+            }
+          : serverConfig.type === 'package'
+          ? {
+              command: 'npx',
+              args: [serverConfig.packageName, ...(serverConfig.packageArgs ? serverConfig.packageArgs.split(' ') : [])],
+              ...(Object.keys(serverConfig.headers).length > 0 && { env: serverConfig.headers }),
+            }
+          : {
+              command: 'node',
+              args: [serverConfig.scriptPath, ...(serverConfig.commandArgs ? serverConfig.commandArgs.split(' ') : [])],
+              ...(Object.keys(serverConfig.headers).length > 0 && { env: serverConfig.headers }),
+            },
+      },
+    }),
+    documentationUrl: 'https://docs.useanything.com/features/mcp/',
+    description: 'AnythingLLM with MCP integration',
+  },
+  {
+    id: 'qodo-gen',
+    name: 'Qodo Gen',
+    fileName: 'qodo-gen-config.json',
+    configGenerator: (serverKey, serverConfig) => ({
       mcpServers: {
         [serverKey]: serverConfig.type === 'remote' 
           ? {
               url: serverConfig.url,
               ...(Object.keys(serverConfig.headers).length > 0 && { headers: serverConfig.headers }),
             }
-          : {
+          : serverConfig.type === 'package'
+          ? {
               command: 'npx',
-              args: ['-y', serverConfig.packageName, ...(serverConfig.packageArgs ? serverConfig.packageArgs.split(' ') : [])],
+              args: [serverConfig.packageName, ...(serverConfig.packageArgs ? serverConfig.packageArgs.split(' ') : [])],
+              ...(Object.keys(serverConfig.headers).length > 0 && { env: serverConfig.headers }),
+            }
+          : {
+              command: 'node',
+              args: [serverConfig.scriptPath, ...(serverConfig.commandArgs ? serverConfig.commandArgs.split(' ') : [])],
               ...(Object.keys(serverConfig.headers).length > 0 && { env: serverConfig.headers }),
             },
       },
     }),
-    documentationUrl: 'https://docs.continue.dev/context-providers/mcp',
-    description: 'Continue.dev IDE with MCP support',
+    documentationUrl: 'https://docs.qodo.ai/qodo-documentation/qodo-gen/tools-mcps/',
+    description: 'Qodo Gen AI coding assistant with MCP support',
   },
   {
-    id: 'aider',
-    name: 'Aider',
-    fileName: '.aider-chat.yaml',
+    id: 'kiro',
+    name: 'Kiro',
+    fileName: '.kiro/settings/mcp.json',
     configGenerator: (serverKey, serverConfig) => ({
-      mcp_servers: {
+      mcpServers: {
         [serverKey]: serverConfig.type === 'remote' 
           ? {
               url: serverConfig.url,
               ...(Object.keys(serverConfig.headers).length > 0 && { headers: serverConfig.headers }),
             }
-          : {
-              command: 'npx',
-              args: ['-y', serverConfig.packageName, ...(serverConfig.packageArgs ? serverConfig.packageArgs.split(' ') : [])],
-              ...(Object.keys(serverConfig.headers).length > 0 && { env: serverConfig.headers }),
-            },
-      },
-    }),
-    documentationUrl: 'https://aider.chat/docs/mcp/',
-    description: 'Aider AI coding assistant with MCP',
-  },
-  {
-    id: 'open-webui',
-    name: 'Open WebUI',
-    fileName: 'open-webui.json',
-    configGenerator: (serverKey, serverConfig) => ({
-      mcp_servers: {
-        [serverKey]: serverConfig.type === 'remote' 
+          : serverConfig.type === 'package'
           ? {
-              url: serverConfig.url,
-              ...(Object.keys(serverConfig.headers).length > 0 && { headers: serverConfig.headers }),
+              command: 'npx',
+              args: [serverConfig.packageName, ...(serverConfig.packageArgs ? serverConfig.packageArgs.split(' ') : [])],
+              ...(Object.keys(serverConfig.headers).length > 0 && { env: serverConfig.headers }),
             }
           : {
-              command: 'npx',
-              args: ['-y', serverConfig.packageName, ...(serverConfig.packageArgs ? serverConfig.packageArgs.split(' ') : [])],
+              command: 'node',
+              args: [serverConfig.scriptPath, ...(serverConfig.commandArgs ? serverConfig.commandArgs.split(' ') : [])],
               ...(Object.keys(serverConfig.headers).length > 0 && { env: serverConfig.headers }),
             },
       },
     }),
-    documentationUrl: 'https://docs.openwebui.com/features/mcp/',
-    description: 'Open WebUI with MCP server support',
+    documentationUrl: 'https://docs.kiro.ai/features/mcp/',
+    description: 'Kiro IDE with MCP server support',
   },
   {
-    id: 'anything-llm',
-    name: 'AnythingLLM',
-    fileName: 'anythingllm.json',
+    id: 'opencode',
+    name: 'Opencode',
+    fileName: 'opencode.json',
     configGenerator: (serverKey, serverConfig) => ({
       mcp: {
-        servers: {
-          [serverKey]: serverConfig.type === 'remote' 
-            ? {
-                url: serverConfig.url,
-                ...(Object.keys(serverConfig.headers).length > 0 && { headers: serverConfig.headers }),
-              }
-            : {
-                command: 'npx',
-                args: ['-y', serverConfig.packageName, ...(serverConfig.packageArgs ? serverConfig.packageArgs.split(' ') : [])],
-                ...(Object.keys(serverConfig.headers).length > 0 && { env: serverConfig.headers }),
-              },
-        },
+        [serverKey]: serverConfig.type === 'remote' 
+          ? {
+              type: 'remote',
+              url: serverConfig.url,
+              ...(Object.keys(serverConfig.headers).length > 0 && { headers: serverConfig.headers }),
+            }
+          : serverConfig.type === 'package'
+          ? {
+              type: 'local',
+              command: ['npx', serverConfig.packageName, ...(serverConfig.packageArgs ? serverConfig.packageArgs.split(' ') : [])],
+              ...(Object.keys(serverConfig.headers).length > 0 && { environment: serverConfig.headers }),
+            }
+          : {
+              type: 'local',
+              command: ['node', serverConfig.scriptPath, ...(serverConfig.commandArgs ? serverConfig.commandArgs.split(' ') : [])],
+              ...(Object.keys(serverConfig.headers).length > 0 && { environment: serverConfig.headers }),
+            },
       },
     }),
-    documentationUrl: 'https://docs.useanything.com/features/mcp/',
-    description: 'AnythingLLM with MCP integration',
+    documentationUrl: 'https://docs.opencode.ai/features/mcp/',
+    description: 'opencode AI coding assistant with MCP support',
+  },
+  {
+    id: 'gemini-cli',
+    name: 'Gemini CLI',
+    fileName: '~/.gemini/settings.json',
+    configGenerator: (serverKey, serverConfig) => ({
+      mcpServers: {
+        [serverKey]: serverConfig.type === 'remote' 
+          ? {
+              url: serverConfig.url,
+              ...(Object.keys(serverConfig.headers).length > 0 && { headers: serverConfig.headers }),
+            }
+          : serverConfig.type === 'package'
+          ? {
+              command: 'npx',
+              args: [serverConfig.packageName, ...(serverConfig.packageArgs ? serverConfig.packageArgs.split(' ') : [])],
+              ...(Object.keys(serverConfig.headers).length > 0 && { env: serverConfig.headers }),
+            }
+          : {
+              command: 'node',
+              args: [serverConfig.scriptPath, ...(serverConfig.commandArgs ? serverConfig.commandArgs.split(' ') : [])],
+              ...(Object.keys(serverConfig.headers).length > 0 && { env: serverConfig.headers }),
+            },
+      },
+    }),
+    documentationUrl: 'https://docs.gemini.google.com/cli/mcp-servers/',
+    description: 'Google Gemini CLI with MCP server support',
   },
 ];
 
