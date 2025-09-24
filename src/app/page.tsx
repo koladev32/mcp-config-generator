@@ -13,17 +13,12 @@ import { toast } from 'sonner';
 
 export default function Home() {
   const [config, setConfig] = useState<MCPServerInput | null>(null);
-  const [previousServerType, setPreviousServerType] = useState<string | null>(null);
+
+  const handleServerTypeChange = () => {
+    setConfig(null);
+  };
 
   const handleConfigChange = (newConfig: MCPServerInput) => {
-    // If server type changed, reset the config completely
-    if (previousServerType && previousServerType !== newConfig.serverType) {
-      setConfig(null);
-      setPreviousServerType(newConfig.serverType);
-      return;
-    }
-    
-    setPreviousServerType(newConfig.serverType);
     setConfig(newConfig);
   };
 
@@ -72,7 +67,10 @@ export default function Home() {
           {/* Input Form */}
           <Card className="mb-8">
             <CardContent className="p-4 sm:p-6">
-              <ConfigurationForm onConfigChange={handleConfigChange} />
+              <ConfigurationForm 
+                onConfigChange={handleConfigChange} 
+                onServerTypeChange={handleServerTypeChange}
+              />
             </CardContent>
           </Card>
 

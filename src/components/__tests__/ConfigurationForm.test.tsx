@@ -12,13 +12,15 @@ jest.mock('sonner', () => ({
 
 describe('ConfigurationForm', () => {
   const mockOnConfigChange = jest.fn()
+  const mockOnServerTypeChange = jest.fn()
 
   beforeEach(() => {
     mockOnConfigChange.mockClear()
+    mockOnServerTypeChange.mockClear()
   })
 
   it('should render all form fields', () => {
-    render(<ConfigurationForm onConfigChange={mockOnConfigChange} />)
+    render(<ConfigurationForm onConfigChange={mockOnConfigChange} onServerTypeChange={mockOnServerTypeChange} />)
 
     expect(screen.getByText(/server type/i)).toBeInTheDocument()
     expect(screen.getByLabelText(/server name/i)).toBeInTheDocument()
@@ -28,7 +30,7 @@ describe('ConfigurationForm', () => {
   })
 
   it('should show remote server fields by default', () => {
-    render(<ConfigurationForm onConfigChange={mockOnConfigChange} />)
+    render(<ConfigurationForm onConfigChange={mockOnConfigChange} onServerTypeChange={mockOnServerTypeChange} />)
 
     expect(screen.getByLabelText(/server url/i)).toBeInTheDocument()
     expect(screen.queryByLabelText(/package name/i)).not.toBeInTheDocument()
@@ -36,7 +38,7 @@ describe('ConfigurationForm', () => {
 
   it('should switch to package server fields when package is selected', async () => {
     const user = userEvent.setup()
-    render(<ConfigurationForm onConfigChange={mockOnConfigChange} />)
+    render(<ConfigurationForm onConfigChange={mockOnConfigChange} onServerTypeChange={mockOnServerTypeChange} />)
 
     const packageRadio = screen.getByLabelText(/package server/i)
     await user.click(packageRadio)
@@ -50,7 +52,7 @@ describe('ConfigurationForm', () => {
 
   it('should handle form input changes', async () => {
     const user = userEvent.setup()
-    render(<ConfigurationForm onConfigChange={mockOnConfigChange} />)
+    render(<ConfigurationForm onConfigChange={mockOnConfigChange} onServerTypeChange={mockOnServerTypeChange} />)
 
     const serverNameInput = screen.getByLabelText(/server name/i)
     const serverUrlInput = screen.getByLabelText(/server url/i)
@@ -64,7 +66,7 @@ describe('ConfigurationForm', () => {
 
   it('should add and remove environment variables', async () => {
     const user = userEvent.setup()
-    render(<ConfigurationForm onConfigChange={mockOnConfigChange} />)
+    render(<ConfigurationForm onConfigChange={mockOnConfigChange} onServerTypeChange={mockOnServerTypeChange} />)
 
     // Add environment variable
     const addButton = screen.getByText(/add variable/i)
@@ -82,7 +84,7 @@ describe('ConfigurationForm', () => {
 
   it('should toggle secret checkbox for environment variables', async () => {
     const user = userEvent.setup()
-    render(<ConfigurationForm onConfigChange={mockOnConfigChange} />)
+    render(<ConfigurationForm onConfigChange={mockOnConfigChange} onServerTypeChange={mockOnServerTypeChange} />)
 
     // Add environment variable
     const addButton = screen.getByText(/add variable/i)
@@ -103,7 +105,7 @@ describe('ConfigurationForm', () => {
 
   it('should call onConfigChange with valid data', async () => {
     const user = userEvent.setup()
-    render(<ConfigurationForm onConfigChange={mockOnConfigChange} />)
+    render(<ConfigurationForm onConfigChange={mockOnConfigChange} onServerTypeChange={mockOnServerTypeChange} />)
 
     const serverNameInput = screen.getByLabelText(/server name/i)
     const serverUrlInput = screen.getByLabelText(/server url/i)
@@ -126,7 +128,7 @@ describe('ConfigurationForm', () => {
 
   it('should handle package server configuration', async () => {
     const user = userEvent.setup()
-    render(<ConfigurationForm onConfigChange={mockOnConfigChange} />)
+    render(<ConfigurationForm onConfigChange={mockOnConfigChange} onServerTypeChange={mockOnServerTypeChange} />)
 
     // Switch to package type
     const packageRadio = screen.getByLabelText(/package server/i)
@@ -154,7 +156,7 @@ describe('ConfigurationForm', () => {
 
   it('should reset fields when switching server types', async () => {
     const user = userEvent.setup()
-    render(<ConfigurationForm onConfigChange={mockOnConfigChange} />)
+    render(<ConfigurationForm onConfigChange={mockOnConfigChange} onServerTypeChange={mockOnServerTypeChange} />)
 
     // Fill in remote server data
     const serverNameInput = screen.getByLabelText(/server name/i)
@@ -185,8 +187,8 @@ describe('ConfigurationForm', () => {
       serverName: 'Test Server', // Should be preserved
       packageName: 'test-package', // Should be filled
       packageArgs: '', // Should be reset
-      description: '', // Should be preserved
-      environmentVariables: [], // Should be preserved
+      description: '', // Should be reset
+      environmentVariables: [], // Should be reset
     })
 
     // Clear mock calls again
@@ -210,8 +212,8 @@ describe('ConfigurationForm', () => {
       serverName: 'Test Server', // Should be preserved
       scriptPath: 'server.js', // Should be filled
       commandArgs: '', // Should be reset
-      description: '', // Should be preserved
-      environmentVariables: [], // Should be preserved
+      description: '', // Should be reset
+      environmentVariables: [], // Should be reset
     })
   })
 })

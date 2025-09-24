@@ -11,9 +11,10 @@ import { RadioGroup, RadioGroupItem } from '@/components/ui/radio-group';
 
 interface ConfigurationFormProps {
   onConfigChange: (config: MCPServerInput) => void;
+  onServerTypeChange: (serverType: string) => void;
 }
 
-export default function ConfigurationForm({ onConfigChange }: ConfigurationFormProps) {
+export default function ConfigurationForm({ onConfigChange, onServerTypeChange }: ConfigurationFormProps) {
   const [formData, setFormData] = useState<MCPServerInput>({
     serverType: 'remote',
     serverName: '',
@@ -37,11 +38,13 @@ export default function ConfigurationForm({ onConfigChange }: ConfigurationFormP
         packageArgs: '',
         scriptPath: '',
         commandArgs: '',
-        // Keep common fields
+        description: '',
+        environmentVariables: [],
+        // Keep only the server name
         serverName: newData.serverName,
-        description: newData.description,
-        environmentVariables: newData.environmentVariables,
       };
+      // Notify parent to clear configs
+      onServerTypeChange(value as string);
     }
     
     setFormData(newData as MCPServerInput);
@@ -52,13 +55,11 @@ export default function ConfigurationForm({ onConfigChange }: ConfigurationFormP
       newErrors[field] = '';
     }
     
-    // If server type is changing, clear errors for all server-specific fields
+    // If server type is changing, clear all errors
     if (field === 'serverType') {
-      newErrors.serverUrl = '';
-      newErrors.packageName = '';
-      newErrors.packageArgs = '';
-      newErrors.scriptPath = '';
-      newErrors.commandArgs = '';
+      Object.keys(newErrors).forEach(key => {
+        newErrors[key] = '';
+      });
     }
     
     setErrors(newErrors);
